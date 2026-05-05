@@ -22,6 +22,130 @@ type ExportResult = {
   buffer: Buffer;
 };
 
+type ExportColumn = {
+  key: string;
+  label: string;
+};
+
+const EXPORT_COLUMNS: Record<ResourceName, ExportColumn[]> = {
+  suppliers: [
+    { key: 'supplierNo', label: '供应商编号' },
+    { key: 'supplierName', label: '供应商名称' },
+    { key: 'contactPerson', label: '联系人' },
+    { key: 'title', label: '职务' },
+    { key: 'mobile', label: '手机' },
+    { key: 'phone', label: '电话' },
+    { key: 'fax', label: '传真' },
+    { key: 'address', label: '地址' },
+    { key: 'website', label: '网站' },
+    { key: 'email', label: '邮箱' },
+    { key: 'qq', label: 'QQ' },
+    { key: 'wechat', label: '微信' },
+    { key: 'remarks', label: '备注' }
+  ],
+  customers: [
+    { key: 'id', label: '客户编号' },
+    { key: 'customerName', label: '客户名称' },
+    { key: 'phone', label: '电话' },
+    { key: 'fax', label: '传真' },
+    { key: 'mobile', label: '手机号' },
+    { key: 'address', label: '地址' },
+    { key: 'postalCode', label: '邮编' },
+    { key: 'contactPerson', label: '联系人' },
+    { key: 'title', label: '职位' },
+    { key: 'communicationMethod', label: '通讯方式' },
+    { key: 'followStatus', label: '跟进状态' }
+  ],
+  products: [
+    { key: 'id', label: '产品ID' },
+    { key: 'productCategory', label: '产品类目' },
+    { key: 'productClassification', label: '产品归类' },
+    { key: 'companyNo', label: '公司编号' },
+    { key: 'oemNo', label: 'OEM编号' },
+    { key: 'productName', label: '品名' },
+    { key: 'supplierNo', label: '供应商编号' },
+    { key: 'supplier', label: '供应商' },
+    { key: 'supplierPrice', label: '供应商价格' },
+    { key: 'salesPrice', label: '销售价格' },
+    { key: 'productSpec', label: '产品规格' },
+    { key: 'grossWeight', label: '毛重' },
+    { key: 'netWeight', label: '净重' },
+    { key: 'boxSpec', label: '箱规' },
+    { key: 'stockQty', label: '库存' },
+    { key: 'stockThreshold', label: '库存预警值' },
+    { key: 'vehicleModel', label: '车型' },
+    { key: 'status', label: '状态' },
+    { key: 'remarks', label: '备注' }
+  ],
+  salesOrders: [
+    { key: 'orderNo', label: '销售订单' },
+    { key: 'customerId', label: '客户编号' },
+    { key: 'purchaseNo', label: '采购单号' },
+    { key: 'linkedPurchaseNos', label: '关联采购单' },
+    { key: 'oemNo', label: 'OEM编号' },
+    { key: 'salesQty', label: '销售数量' },
+    { key: 'deliveryDate', label: '交货日期' },
+    { key: 'amountRmb', label: '金额-RMB' },
+    { key: 'paymentTerm', label: '付款条件' },
+    { key: 'status', label: '状态' },
+    { key: 'buyer', label: '买方' },
+    { key: 'seller', label: '卖方' },
+    { key: 'priceTerm', label: '价格条款' },
+    { key: 'leadTime', label: '交期' },
+    { key: 'shipVia', label: '运输方式' },
+    { key: 'destination', label: '目的地' },
+    { key: 'remarks', label: '备注' }
+  ],
+  purchaseOrders: [
+    { key: 'poNo', label: '采购单号' },
+    { key: 'linkedSalesNo', label: '销售单号' },
+    { key: 'customerNo', label: '客户编号' },
+    { key: 'oemNo', label: 'OEM编号' },
+    { key: 'supplier', label: '供应商' },
+    { key: 'contractNo', label: '合同号' },
+    { key: 'contractDate', label: '订立日期' },
+    { key: 'deliveryDate', label: '交货日期' },
+    { key: 'qty', label: '数量' },
+    { key: 'purchaseQty', label: '采购数量' },
+    { key: 'unitPrice', label: '采购单价' },
+    { key: 'totalAmount', label: '采购总金额' },
+    { key: 'freight', label: '运费' },
+    { key: 'packaging', label: '包装要求' },
+    { key: 'shippingMark', label: '运输标记' },
+    { key: 'state', label: '状态' },
+    { key: 'remarks', label: '备注' }
+  ],
+  shipments: [
+    { key: 'shipmentNo', label: '发货单号' },
+    { key: 'salesNo', label: '销售单' },
+    { key: 'purchaseNo', label: '采购单' },
+    { key: 'shipmentDate', label: '发货日期' },
+    { key: 'deliveryDate', label: '交付日' },
+    { key: 'logisticsCompany', label: '物流公司' },
+    { key: 'trackingNo', label: 'Tracking' },
+    { key: 'qty', label: '数量' },
+    { key: 'ctns', label: '箱数' },
+    { key: 'gwTotal', label: '总毛重' },
+    { key: 'cbm', label: '体积' },
+    { key: 'remarks', label: '备注' }
+  ],
+  financeEntries: [
+    { key: 'id', label: '流水ID' },
+    { key: 'type', label: '类型' },
+    { key: 'orderNo', label: '对应单号' },
+    { key: 'linkedSalesNo', label: '关联销售单号' },
+    { key: 'linkedPurchaseNo', label: '关联采购单号' },
+    { key: 'amount', label: '金额' },
+    { key: 'currency', label: '币种' },
+    { key: 'exchangeRate', label: '汇率' },
+    { key: 'date', label: '日期' },
+    { key: 'method', label: '方式' },
+    { key: 'counterparty', label: '往来方' },
+    { key: 'category', label: '分类' },
+    { key: 'notes', label: '备注' }
+  ]
+};
+
 const RESOURCE_CONFIGS: Record<ResourceName, ResourceConfig> = {
   suppliers: {
     delegate: 'supplier',
@@ -289,7 +413,7 @@ export class ResourcesService {
       'salesPrice', 'grossWeight', 'netWeight', 'stockQty', 'stockThreshold',
       'amountRmb', 'itemQty', 'exFactoryPrice', 'totalAmountRmb',
       'salesQty', 'qty', 'purchaseQty', 'unitPrice', 'totalAmount', 'freight', 'ctns', 'gwTotal', 'cbm', 'pcsPerCtn',
-      'length', 'width', 'height', 'nwPerCtn', 'gwPerCtn', 'nwTotal',
+      'length', 'width', 'height', 'nwPerCtn', 'gwPerCtn', 'nwTotal', 'itemNo',
       'exchangeRate', 'collectionFee', 'netAmount'
     ];
     const nullableNumericKeys = ['supplierPrice'];
@@ -459,9 +583,13 @@ export class ResourcesService {
     return { ok: true };
   }
 
-  async export(resource: string, format: string): Promise<ExportResult> {
+  async export(resource: string, format: string, query: Record<string, string> = {}): Promise<ExportResult> {
     const key = resource as ResourceName;
-    const { data } = await this.findMany(key, { page: '1', pageSize: '1000' });
+    const { data } = await this.findMany(key, {
+      ...query,
+      page: '1',
+      pageSize: String(query.pageSize || 1000)
+    });
 
     if (format === 'json') {
       return {
@@ -471,7 +599,7 @@ export class ResourcesService {
       };
     }
 
-    const csv = this.toCsv(data);
+    const csv = this.toCsv(key, data);
     return {
       filename: `${resource}.csv`,
       contentType: 'text/csv; charset=utf-8',
@@ -479,13 +607,19 @@ export class ResourcesService {
     };
   }
 
-  private toCsv(rows: Record<string, unknown>[]) {
-    if (!rows.length) return '';
-    const headers = Object.keys(rows[0]);
-    const lines = [headers.map(escapeCsv).join(',')];
+  private formatExportValue(value: unknown) {
+    if (Array.isArray(value)) return value.join(', ');
+    if (value instanceof Date) return value.toISOString().slice(0, 10);
+    if (value && typeof value === 'object') return JSON.stringify(value);
+    return value;
+  }
+
+  private toCsv(resource: ResourceName, rows: Record<string, unknown>[]) {
+    const columns = EXPORT_COLUMNS[resource];
+    const lines = [columns.map((column) => escapeCsv(column.label)).join(',')];
 
     for (const row of rows) {
-      lines.push(headers.map((header) => escapeCsv(row[header])).join(','));
+      lines.push(columns.map((column) => escapeCsv(this.formatExportValue(row[column.key]))).join(','));
     }
 
     return lines.join('\n');

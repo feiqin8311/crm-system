@@ -32,8 +32,8 @@ export const RESOURCE_ALLOWED_FIELDS = {
   suppliers: ['supplierNo', 'supplierName', 'contactPerson', 'title', 'mobile', 'phone', 'fax', 'address', 'website', 'email', 'qq', 'wechat', 'remarks'],
   customers: ['id', 'customerName', 'phone', 'fax', 'mobile', 'address', 'postalCode', 'contactPerson', 'title', 'communicationMethod', 'followStatus'],
   products: ['id', 'companyNo', 'oemNo', 'vehicleModel', 'productName', 'productImage', 'supplier', 'supplierNo', 'supplierPrice', 'salesPrice', 'productSpec', 'productCategory', 'productClassification', 'remarks', 'grossWeight', 'netWeight', 'boxSpec', 'stockQty', 'stockThreshold', 'status'],
-  salesOrders: ['orderNo', 'customerId', 'purchaseNo', 'oemNo', 'salesQty', 'deliveryDate', 'amountRmb', 'paymentTerm', 'status', 'remarks', 'shipToCompany', 'shipToContact', 'shipToAddress', 'shipToCityZip', 'shipToCountry', 'shipToTelephone', 'shipToEmail', 'issuedByCompany', 'issuedByContact', 'issuedByAddress', 'issuedByCityZip', 'issuedByCountry', 'issuedByTelephone', 'issuedByEmail', 'bankBeneficiary', 'bankName', 'bankAccount', 'bankLinkedPo', 'bankCustomerId', 'itemNo', 'facNo', 'itemName', 'itemPic', 'oeNo', 'itemQty', 'exFactoryPrice', 'totalAmountRmb', 'priceTerm', 'bankCharge', 'leadTime', 'shipVia', 'destination', 'buyer', 'seller'],
-  purchaseOrders: ['poNo', 'linkedSalesNo', 'oemNo', 'supplier', 'deliveryDate', 'qty', 'purchaseQty', 'unitPrice', 'totalAmount', 'freight', 'packaging', 'shippingMark', 'remarks', 'state', 'contractNo', 'contractDate', 'buyerName', 'customerNo', 'productName', 'productPic', 'oeNo', 'partyBuyerCompany', 'partySellerCompany', 'partyBuyerAddress', 'partySellerAddress', 'partyBuyerPhone', 'partySellerPhone', 'partyBuyerAgent', 'partySellerAgent', 'partyBuyerStamp', 'partySellerStamp', 'markOemNo', 'markQty', 'markNetWeight', 'markGrossWeight', 'markMeas'],
+  salesOrders: ['orderNo', 'customerId', 'purchaseNo', 'oemNo', 'salesQty', 'deliveryDate', 'amountRmb', 'paymentTerm', 'status', 'remarks', 'shipToCompany', 'shipToContact', 'shipToAddress', 'shipToCityZip', 'shipToCountry', 'shipToTelephone', 'shipToEmail', 'issuedByCompany', 'issuedByContact', 'issuedByAddress', 'issuedByCityZip', 'issuedByCountry', 'issuedByTelephone', 'issuedByEmail', 'bankBeneficiary', 'bankName', 'bankAccount', 'bankLinkedPo', 'bankCustomerId', 'itemNo', 'facNo', 'itemName', 'itemPic', 'oeNo', 'itemQty', 'exFactoryPrice', 'totalAmountRmb', 'priceTerm', 'bankCharge', 'leadTime', 'shipVia', 'destination', 'buyer', 'seller', 'items'],
+  purchaseOrders: ['poNo', 'linkedSalesNo', 'oemNo', 'supplier', 'deliveryDate', 'qty', 'purchaseQty', 'unitPrice', 'totalAmount', 'freight', 'packaging', 'shippingMark', 'remarks', 'state', 'contractNo', 'contractDate', 'buyerName', 'customerNo', 'productName', 'productPic', 'oeNo', 'partyBuyerCompany', 'partySellerCompany', 'partyBuyerAddress', 'partySellerAddress', 'partyBuyerPhone', 'partySellerPhone', 'partyBuyerAgent', 'partySellerAgent', 'partyBuyerStamp', 'partySellerStamp', 'markOemNo', 'markQty', 'markNetWeight', 'markGrossWeight', 'markMeas', 'items'],
   shipments: ['shipmentNo', 'salesNo', 'purchaseNo', 'shipmentDate', 'deliveryDate', 'logisticsCompany', 'trackingNo', 'qty', 'ctns', 'gwTotal', 'cbm', 'remarks'],
   financeEntries: ['id', 'type', 'linkedSalesNo', 'linkedPurchaseNo', 'amount', 'currency', 'exchangeRate', 'collectionFee', 'netAmount', 'date', 'method', 'counterparty', 'notes', 'category']
 };
@@ -65,12 +65,21 @@ export function normalizeResourceRow(resourceKey, row, dateFields = RESOURCE_DAT
   return clone;
 }
 
+const FINANCE_INCOME_TYPES = new Set(['income', '货款', '收入']);
+const FINANCE_EXPENSE_TYPES = new Set(['expense', '物流费', '手续费', '货代费用', '买单费', '包材费']);
+
+function normalizeFinanceType(type) {
+  if (FINANCE_INCOME_TYPES.has(type)) return 'income';
+  if (FINANCE_EXPENSE_TYPES.has(type)) return 'expense';
+  return String(type || '').trim();
+}
+
 function isIncomeType(type) {
-  return String(type || '').toLowerCase() === 'income';
+  return normalizeFinanceType(type) === 'income';
 }
 
 function isExpenseType(type) {
-  return String(type || '').toLowerCase() === 'expense';
+  return normalizeFinanceType(type) === 'expense';
 }
 
 export function pickPayload(resourceKey, payload, allowedFields = RESOURCE_ALLOWED_FIELDS) {
@@ -83,6 +92,7 @@ export function pickPayload(resourceKey, payload, allowedFields = RESOURCE_ALLOW
 
   if (resourceKey === 'financeEntries') {
     const orderNo = String(payload.orderNo || '').trim();
+    clone.type = normalizeFinanceType(payload.type);
     if (orderNo) {
       if (isIncomeType(payload.type)) clone.linkedSalesNo = orderNo;
       else if (isExpenseType(payload.type)) clone.linkedPurchaseNo = orderNo;

@@ -6,7 +6,7 @@ export const API_BASE = USE_LOCAL_API ? `${LOCAL_API_ORIGIN}/api/v1` : '/api/v1'
 export const FILE_BASE = USE_LOCAL_API ? `${LOCAL_API_ORIGIN}/static` : '/static';
 export const SIDEBAR_COLLAPSED_KEY = 'crm-sidebar-collapsed';
 
-function apiUrl(path) {
+export function apiUrl(path) {
   return `${API_BASE}${path}`;
 }
 

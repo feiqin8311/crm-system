@@ -35,7 +35,7 @@ test('normalizeResourceRow applies date normalization and sales/finance derived 
 test('pickPayload limits fields and derives sales items and finance links', () => {
   const financePayload = pickPayload('financeEntries', {
     id: 'F001',
-    type: 'income',
+    type: '货款',
     orderNo: 'SO-1',
     amount: 100,
     ignored: 'x'
@@ -46,6 +46,20 @@ test('pickPayload limits fields and derives sales items and finance links', () =
     type: 'income',
     amount: 100,
     linkedSalesNo: 'SO-1'
+  });
+
+  const financeExpensePayload = pickPayload('financeEntries', {
+    id: 'F002',
+    type: '物流费',
+    orderNo: 'PO-1',
+    amount: 50
+  }, RESOURCE_ALLOWED_FIELDS);
+
+  assert.deepEqual(financeExpensePayload, {
+    id: 'F002',
+    type: 'expense',
+    amount: 50,
+    linkedPurchaseNo: 'PO-1'
   });
 
   const salesPayload = pickPayload('salesOrders', {
@@ -77,4 +91,32 @@ test('pickPayload limits fields and derives sales items and finance links', () =
     exFactoryPrice: 10,
     totalAmountRmb: 216
   }]);
+
+  const purchasePayload = pickPayload('purchaseOrders', {
+    poNo: 'PO-1',
+    contractNo: 'PO-1',
+    items: [{
+      itemNo: 1,
+      customerNo: 'C001',
+      productName: 'Brake Pad',
+      oeNo: 'OEM1',
+      qty: 2,
+      unitPrice: 12,
+      totalAmount: 24
+    }]
+  }, RESOURCE_ALLOWED_FIELDS);
+
+  assert.deepEqual(purchasePayload, {
+    poNo: 'PO-1',
+    contractNo: 'PO-1',
+    items: [{
+      itemNo: 1,
+      customerNo: 'C001',
+      productName: 'Brake Pad',
+      oeNo: 'OEM1',
+      qty: 2,
+      unitPrice: 12,
+      totalAmount: 24
+    }]
+  });
 });

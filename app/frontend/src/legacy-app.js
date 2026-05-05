@@ -20,7 +20,7 @@ import {
   validateSalesOrderDraft
 } from './legacy/modules/customer-list.js';
 import { buildDashboardViewModel } from './legacy/resources/dashboard-summary.js';
-import { apiRequest, FILE_BASE, SIDEBAR_COLLAPSED_KEY, uploadProductImageFile } from './legacy/core/runtime.js';
+import { apiRequest, apiUrl, FILE_BASE, SIDEBAR_COLLAPSED_KEY, uploadProductImageFile } from './legacy/core/runtime.js';
 import {
   RESOURCE_DATE_FIELDS,
   RESOURCE_ENDPOINTS,
@@ -96,7 +96,6 @@ function renderLoadingState(message = '正在加载真实后端数据...') {
   if (kpiGridEl) kpiGridEl.innerHTML = '';
   contentEl.innerHTML = `
     <div class="analytics-container">
-      <h1 class="analytics-title">Hi, Welcome back</h1>
       <div class="minimal-card state-card">
         <div class="state-orb"></div>
         <div>
@@ -112,7 +111,6 @@ function renderBootstrapError(message) {
   if (kpiGridEl) kpiGridEl.innerHTML = '';
   contentEl.innerHTML = `
     <div class="analytics-container">
-      <h1 class="analytics-title">Hi, Welcome back</h1>
       <div class="minimal-card state-card state-card-error">
         <div class="state-orb"></div>
         <div>
@@ -408,6 +406,7 @@ const financeFilters = {
   method: '',
   keyword: ''
 };
+const EXPORT_PAGE_SIZE = 1000;
 
 function resetProductFilters() {
   productFilters.companyNo = '';
@@ -843,8 +842,16 @@ function matchMultiFilter(value, selectedValues) {
   return selectedValues.includes(normalizedValue);
 }
 
+const FINANCE_TYPE_LABELS = {
+  income: '货款',
+  expense: '物流费'
+};
 const FINANCE_INCOME_TYPES = new Set(['货款', '收入', 'income']);
 const FINANCE_EXPENSE_TYPES = new Set(['物流费', '手续费', '货代费用', '买单费', '包材费', 'expense']);
+
+function displayFinanceType(type) {
+  return FINANCE_TYPE_LABELS[type] || type || '-';
+}
 
 function isIncomeType(type) {
   return FINANCE_INCOME_TYPES.has(type);
@@ -1042,7 +1049,7 @@ function buildSalesProductOptionLabel(product = {}) {
 
 function renderSalesItemProductTrigger(item = {}) {
   const hasProduct = !!(item.productNo || item.oeNo || item.itemName || item.facNo);
-  const title = item.oeNo || 'Select product';
+  const title = item.oeNo || '选择产品';
   return `
     <button class="sales-item-product-trigger ${hasProduct ? 'is-selected' : ''}" type="button" data-sales-item-open-picker>
       ${hasProduct
@@ -1253,8 +1260,7 @@ function bindSalesOrderItemEditor(form) {
     const trigger = row.querySelector('[data-sales-item-open-picker]');
     if (trigger) {
       trigger.classList.add('is-selected');
-      const main = trigger.querySelector('.sales-item-product-trigger-main');
-      if (main) main.textContent = next.oeNo || '选择产品';
+      trigger.innerHTML = `<span class="sales-item-product-trigger-main">${sanitize(next.oeNo || '选择产品')}</span>`;
     }
     updateTotals();
   };
@@ -1491,12 +1497,16 @@ function salesEditorBody(order, customerOptions = []) {
 
       <div class="detail-buyer-seller">
         <div class="detail-buyer-seller-item">
-          <span>The Buyer</span>
-          <input name="buyer" type="text" value="${sanitize(order.buyer ?? '')}">
+          <div class="detail-buyer-seller-label">The Buyer</div>
+          <div class="detail-buyer-seller-value">
+            <input name="buyer" type="text" value="${sanitize(order.buyer ?? '')}">
+          </div>
         </div>
         <div class="detail-buyer-seller-item">
-          <span>The Seller</span>
-          <input name="seller" type="text" value="${sanitize(order.seller ?? '')}">
+          <div class="detail-buyer-seller-label">The Seller</div>
+          <div class="detail-buyer-seller-value">
+            <input name="seller" type="text" value="${sanitize(order.seller ?? '')}">
+          </div>
         </div>
       </div>
 
@@ -1688,7 +1698,7 @@ function purchaseContractField(label, field, value, options = {}) {
 
 function purchaseEditorField(label, fieldConfig, initial = {}) {
   const field = typeof fieldConfig === 'string' ? { name: fieldConfig } : fieldConfig;
-  const value = initial?.[field.name] ?? '';
+  const value = initial?.[field.name] ?? (field.defaultField ? initial?.[field.defaultField] : '') ?? '';
   let input = `<input class="purchase-editor-inline-input" name="${field.name}" type="${field.type || 'text'}" value="${sanitize(value)}" ${field.required ? 'required' : ''}>`;
 
   if (field.type === 'select') {
@@ -1707,7 +1717,7 @@ function purchaseEditorField(label, fieldConfig, initial = {}) {
 
 const PURCHASE_CONTRACT_FIELDS = [
   ['采购方', 'buyerName'],
-  ['合同号', { name: 'poNo', detailName: 'contractNo', required: true }],
+  ['合同号', { name: 'poNo', required: true }],
   ['供货方', 'supplier'],
   ['订立日期', { name: 'contractDate', type: 'date' }],
   ['交货日期', { name: 'deliveryDate', type: 'date' }]
@@ -1722,16 +1732,17 @@ const PURCHASE_MARK_FIELDS = [
 ];
 
 const PURCHASE_TABLE_COLUMNS = [
-  { label: '序号', field: 'itemNo', type: 'number', width: '6%' },
+  { label: '序号', field: 'itemNo', type: 'number', width: '4%' },
   { label: '客户编号', field: 'customerNo', width: '9%' },
-  { label: '产品名称', field: 'productName', width: '11%' },
+  { label: '产品名称', field: 'productName', width: '10%' },
   { label: '产品图片', field: 'productPic', width: '9%' },
   { label: 'OE编号', field: 'oeNo', fallbackField: 'oemNo', width: '10%' },
   { label: '数量', field: 'qty', type: 'number', fallbackField: 'purchaseQty', width: '7%' },
   { label: '单价-人民币<br>不含税', field: 'unitPrice', type: 'number', width: '10%', rawLabel: true },
-  { label: '总金额-人民币<br>不含税', field: 'totalAmount', type: 'number', width: '11%', rawLabel: true },
+  { label: '总金额-人民币<br>不含税', field: 'totalAmount', type: 'number', width: '10%', rawLabel: true },
   { label: '包装要求', field: 'packaging', width: '9%' },
-  { label: '备注', field: 'remarks', type: 'textarea', rows: 2, width: '8%' }
+  { label: '备注', field: 'remarks', type: 'textarea', rows: 2, width: '18%' },
+  { label: '操作', field: '__actions', width: '4%' }
 ];
 
 const PURCHASE_PARTY_ROWS = [
@@ -1794,7 +1805,160 @@ function renderPurchaseContractTableHead() {
 }
 
 function renderPurchaseContractTableRow(record, renderer) {
-  return PURCHASE_TABLE_COLUMNS.map((column) => renderer(column, record)).join('');
+  return PURCHASE_TABLE_COLUMNS.filter((column) => column.field !== '__actions').map((column) => renderer(column, record)).join('');
+}
+
+function defaultPurchaseOrderItem(item = {}) {
+  return {
+    itemNo: item.itemNo ?? '',
+    customerNo: item.customerNo ?? '',
+    productName: item.productName ?? item.itemName ?? '',
+    productPic: item.productPic ?? item.itemPic ?? '',
+    oeNo: item.oeNo ?? item.oemNo ?? '',
+    qty: item.qty ?? item.purchaseQty ?? '',
+    unitPrice: item.unitPrice ?? '',
+    totalAmount: item.totalAmount ?? '',
+    packaging: item.packaging ?? '',
+    remarks: item.remarks ?? ''
+  };
+}
+
+function purchaseOrderItemsFromOrder(order = {}) {
+  if (Array.isArray(order.items) && order.items.length) {
+    return order.items.map((item) => defaultPurchaseOrderItem(item));
+  }
+  return [defaultPurchaseOrderItem(order)];
+}
+
+function computePurchaseOrderItemAmount(item = {}) {
+  const explicit = Number(item.totalAmount);
+  if (Number.isFinite(explicit) && explicit > 0) return explicit;
+  const qty = Number(item.qty);
+  const unitPrice = Number(item.unitPrice);
+  if (!Number.isFinite(qty) || !Number.isFinite(unitPrice)) return 0;
+  return qty * unitPrice;
+}
+
+function renderPurchaseOrderEditorRows(items) {
+  return items.map((item, index) => {
+    const computedAmount = item.totalAmount ?? computePurchaseOrderItemAmount(item);
+    const totalAmount = item.totalAmount === '' ? '' : (computedAmount || '');
+    return `
+      <tr data-purchase-item-row data-row-index="${index}">
+        <td><input class="purchase-editor-table-input" type="number" value="${sanitize(item.itemNo === '' ? index + 1 : item.itemNo)}" data-purchase-item-field="itemNo"></td>
+        <td><input class="purchase-editor-table-input" type="text" value="${sanitize(item.customerNo ?? '')}" data-purchase-item-field="customerNo"></td>
+        <td><input class="purchase-editor-table-input" type="text" value="${sanitize(item.productName ?? '')}" data-purchase-item-field="productName"></td>
+        <td><input class="purchase-editor-table-input" type="text" value="${sanitize(item.productPic ?? '')}" data-purchase-item-field="productPic"></td>
+        <td><input class="purchase-editor-table-input" type="text" value="${sanitize(item.oeNo ?? '')}" data-purchase-item-field="oeNo"></td>
+        <td><input class="purchase-editor-table-input" type="number" value="${sanitize(item.qty ?? '')}" data-purchase-item-field="qty"></td>
+        <td><input class="purchase-editor-table-input" type="number" value="${sanitize(item.unitPrice ?? '')}" data-purchase-item-field="unitPrice"></td>
+        <td><input class="purchase-editor-table-input" type="number" value="${sanitize(totalAmount)}" data-purchase-item-field="totalAmount"></td>
+        <td><input class="purchase-editor-table-input" type="text" value="${sanitize(item.packaging ?? '')}" data-purchase-item-field="packaging"></td>
+        <td><textarea class="purchase-editor-table-input purchase-editor-table-textarea" rows="2" data-purchase-item-field="remarks">${sanitize(item.remarks ?? '')}</textarea></td>
+        <td class="purchase-item-actions-cell">
+          <div class="purchase-item-row-actions">
+            <button class="row-action-btn row-action-btn-edit" type="button" data-purchase-item-add title="新增行" aria-label="新增明细行">
+              <i class="ph ph-plus" aria-hidden="true"></i>
+            </button>
+            <button class="row-action-btn row-action-btn-delete" type="button" data-purchase-item-remove title="删除行" aria-label="删除明细行">
+              <i class="ph ph-trash" aria-hidden="true"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function collectPurchaseOrderItems(root) {
+  const rows = Array.from(root.querySelectorAll('[data-purchase-item-row]'));
+  return rows.map((row) => {
+    const read = (field) => row.querySelector(`[data-purchase-item-field="${field}"]`)?.value ?? '';
+    const toNumberOrNull = (value) => {
+      if (value === '' || value === null || value === undefined) return null;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+
+    const qty = toNumberOrNull(read('qty'));
+    const unitPrice = toNumberOrNull(read('unitPrice'));
+    const totalAmount = toNumberOrNull(read('totalAmount')) ?? computePurchaseOrderItemAmount({ qty, unitPrice });
+
+    return {
+      itemNo: toNumberOrNull(read('itemNo')),
+      customerNo: String(read('customerNo') || '').trim(),
+      productName: String(read('productName') || '').trim(),
+      productPic: String(read('productPic') || '').trim(),
+      oeNo: String(read('oeNo') || '').trim(),
+      qty,
+      unitPrice,
+      totalAmount,
+      packaging: String(read('packaging') || '').trim(),
+      remarks: String(read('remarks') || '').trim()
+    };
+  }).filter((item) => (
+    item.customerNo
+    || item.productName
+    || item.productPic
+    || item.oeNo
+    || item.qty !== null
+    || item.unitPrice !== null
+    || item.totalAmount
+    || item.packaging
+    || item.remarks
+  ));
+}
+
+function bindPurchaseOrderItemEditor(form) {
+  if (!form || form.dataset.purchaseItemsBound === 'true') return;
+  const body = form.querySelector('[data-purchase-items-body]');
+  const totalQtyCell = form.querySelector('[data-purchase-items-total-qty]');
+  const totalAmountCell = form.querySelector('[data-purchase-items-total-amount]');
+  if (!body || !totalQtyCell || !totalAmountCell) return;
+
+  form.dataset.purchaseItemsBound = 'true';
+
+  const readRows = () => {
+    const items = collectPurchaseOrderItems(form);
+    return items.length ? items : [defaultPurchaseOrderItem()];
+  };
+
+  const updateTotals = () => {
+    const items = readRows();
+    const totalQty = items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+    const totalAmount = items.reduce((sum, item) => sum + Number(item.totalAmount || computePurchaseOrderItemAmount(item) || 0), 0);
+    totalQtyCell.textContent = displayText(formatNumberText(totalQty || 0));
+    totalAmountCell.textContent = displayText(formatCurrencyText(totalAmount || 0));
+  };
+
+  const renderRows = (items) => {
+    body.innerHTML = renderPurchaseOrderEditorRows(items);
+    updateTotals();
+  };
+
+  form.addEventListener('click', (event) => {
+    const addButton = event.target.closest('[data-purchase-item-add]');
+    if (addButton) {
+      const items = readRows();
+      items.push(defaultPurchaseOrderItem({ itemNo: items.length + 1 }));
+      renderRows(items);
+      return;
+    }
+
+    const removeButton = event.target.closest('[data-purchase-item-remove]');
+    if (removeButton) {
+      const row = removeButton.closest('[data-purchase-item-row]');
+      const index = Number(row?.dataset.rowIndex ?? -1);
+      const items = readRows().filter((_, itemIndex) => itemIndex !== index);
+      renderRows(items.length ? items : [defaultPurchaseOrderItem()]);
+    }
+  });
+
+  form.addEventListener('input', (event) => {
+    if (event.target.closest('[data-purchase-item-row]')) {
+      updateTotals();
+    }
+  });
 }
 
 function renderPurchasePartyTable(record, cellRenderer) {
@@ -1882,7 +2046,7 @@ function purchaseDetailBody(order) {
               <td>${displayText(formatNumberText(qty))}</td>
               <td></td>
               <td>${displayText(totalAmountText)}</td>
-              <td colspan="2"></td>
+              <td colspan="3"></td>
             </tr>
           </tbody>
         </table>
@@ -1931,20 +2095,54 @@ function download(filename, content, mime = 'text/plain;charset=utf-8') {
   URL.revokeObjectURL(a.href);
 }
 
+function buildFinanceExportParams() {
+  const params = new URLSearchParams();
+  if (financeFilters.type) params.set('type', financeFilters.type);
+  if (financeFilters.method) params.set('method', financeFilters.method);
+  const keyword = String(financeFilters.keyword || '').trim();
+  if (keyword) params.set('q', keyword);
+  return params;
+}
+
+const exportParamBuilders = {
+  suppliers: () => buildSupplierListParams({ filters: supplierFilters, page: 1, pageSize: EXPORT_PAGE_SIZE }),
+  customers: () => new URLSearchParams(),
+  products: () => buildProductListParams({ filters: productFilters, page: 1, pageSize: EXPORT_PAGE_SIZE }),
+  salesOrders: () => buildSalesListParams({ filters: salesFilters, page: 1, pageSize: EXPORT_PAGE_SIZE }),
+  purchaseOrders: () => buildPurchaseListParams({ filters: purchaseFilters, page: 1, pageSize: EXPORT_PAGE_SIZE }),
+  shipments: () => buildShipmentListParams({ page: 1, pageSize: EXPORT_PAGE_SIZE }),
+  financeEntries: buildFinanceExportParams
+};
+
+function buildCurrentExportParams() {
+  return (exportParamBuilders[currentModule] || (() => new URLSearchParams()))();
+}
+
 async function exportCurrent() {
   if (currentModule === 'dashboard') return;
   const resource = RESOURCE_ENDPOINTS[currentModule];
   if (!resource) return;
-  const response = await fetch(apiUrl(`/${resource}/export?format=csv`), {
-    credentials: 'include'
-  });
-  if (!response.ok) return;
-  const blob = await response.blob();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${resource}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  const params = buildCurrentExportParams();
+  params.set('format', 'csv');
+
+  try {
+    const response = await fetch(apiUrl(`/${resource}/export?${params.toString()}`), {
+      credentials: 'include'
+    });
+    if (!response.ok) {
+      const message = await response.text().catch(() => '');
+      throw new Error(message || `导出失败：${response.status}`);
+    }
+    const blob = await response.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${resource}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (error) {
+    console.warn('Export failed', error);
+    window.alert(error instanceof Error ? error.message : '导出失败，请稍后重试。');
+  }
 }
 
 function openDeleteConfirm(moduleKey, idField, idValue) {
@@ -2360,7 +2558,6 @@ function setKpis(cards) {
         <div class="stat-content">
           <h3 class="stat-title">${card.label}</h3>
           <div class="stat-value">${card.value}</div>
-          <div class="stat-hint">${card.hint}</div>
         </div>
       </div>
     </div>
@@ -2421,19 +2618,7 @@ function renderKpis() {
   }
 
   if (currentModule === 'salesOrders') {
-    const rows = salesListState.rows || [];
-    const totalRows = Number(salesListState.total || rows.length);
-    const activeOrders = rows.filter((x) => ['confirmed', 'shipping'].includes(x.status)).length;
-    const urgentOrders = rows.filter((x) => daysUntil(x.deliveryDate) <= 3).length;
-    const overdueOrders = rows.filter((x) => daysUntil(x.deliveryDate) < 0).length;
-    const totalAmount = rows.reduce((sum, x) => sum + Number(x.amountRmb || 0), 0);
-
-    setKpis([
-      { label: '销售单量', value: totalRows, hint: '后端分页总数', tone: 'light-blue' },
-      { label: '执行中', value: activeOrders, hint: '按当前页已加载数据', tone: 'light-teal' },
-      { label: '临近交付', value: urgentOrders, hint: `当前页逾期 ${overdueOrders} 单`, tone: 'light-purple' },
-      { label: '订单金额', value: toCurrency(totalAmount), hint: '当前页金额汇总', tone: 'light-grey' }
-    ]);
+    setKpis([]);
     return;
   }
 
@@ -2512,6 +2697,9 @@ function bindForm(moduleKey, idField, numeric = [], onSubmitDone = null, onReset
     bindSalesCustomerLinkage(form);
     bindSalesOrderItemEditor(form);
   }
+  if (moduleKey === 'purchaseOrders') {
+    bindPurchaseOrderItemEditor(form);
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -2532,7 +2720,25 @@ function bindForm(moduleKey, idField, numeric = [], onSubmitDone = null, onReset
     });
 
     if (moduleKey === 'purchaseOrders') {
-      data.totalAmount = Number(data.purchaseQty || data.qty || 0) * Number(data.unitPrice || 0);
+      const items = collectPurchaseOrderItems(form);
+      const firstItem = items[0] || defaultPurchaseOrderItem();
+      const totalQty = items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+      const totalAmount = items.reduce((sum, item) => sum + Number(item.totalAmount || computePurchaseOrderItemAmount(item) || 0), 0);
+
+      data.items = items;
+      data.contractNo = data.contractNo || data.poNo || '';
+      data.itemNo = firstItem.itemNo ?? '';
+      data.customerNo = firstItem.customerNo || '';
+      data.productName = firstItem.productName || '';
+      data.productPic = firstItem.productPic || '';
+      data.oeNo = firstItem.oeNo || '';
+      data.qty = totalQty || '';
+      data.purchaseQty = totalQty || '';
+      data.unitPrice = firstItem.unitPrice ?? '';
+      data.totalAmount = totalAmount || '';
+      data.packaging = firstItem.packaging || data.packaging || '';
+      data.remarks = firstItem.remarks || data.remarks || '';
+      data.oemNo = firstItem.oeNo || data.oemNo || '';
     }
 
     if (moduleKey === 'salesOrders') {
@@ -2677,13 +2883,13 @@ function toolbarIntro(title, subtitle, extraContent = '') {
   `;
 }
 
-function filterCard(title, filterRow) {
+function filterCard(title, filterRow, subtitle = '') {
   return `
     <div class="minimal-card sales-filter-card management-filter-card">
       <div class="card-header compact-card-header">
         <div>
           <div class="card-title toolbar-title">${title}</div>
-          <div class="card-subtitle">按关键字段快速收窄当前模块数据</div>
+          ${subtitle ? `<div class="card-subtitle">${subtitle}</div>` : ''}
         </div>
       </div>
       <div class="toolbar-embedded-filters">
@@ -2969,20 +3175,29 @@ function bindDeleteConfirm() {
   });
 }
 
+async function openEditModalFromLinkedCell(moduleKey, idValue) {
+  await fetchRecordForModule(moduleKey, idValue).catch(() => null);
+  detailId = null;
+  detailReadOnly = false;
+  editingId = idValue;
+  dialogModule = moduleKey;
+  renderModule();
+}
+
 function bindSalesDetail() {
   contentEl.querySelectorAll('[data-view-order]').forEach((btn) => {
-    btn.addEventListener('click', (event) => {
+    btn.addEventListener('click', async (event) => {
       event.preventDefault();
-      void openSalesDetail(btn.dataset.viewOrder);
+      await openEditModalFromLinkedCell('salesOrders', btn.dataset.viewOrder);
     });
   });
 }
 
 function bindPurchaseDetail() {
   contentEl.querySelectorAll('[data-view-purchase]').forEach((btn) => {
-    btn.addEventListener('click', (event) => {
+    btn.addEventListener('click', async (event) => {
       event.preventDefault();
-      void openPurchaseDetail(btn.dataset.viewPurchase);
+      await openEditModalFromLinkedCell('purchaseOrders', btn.dataset.viewPurchase);
     });
   });
 }
@@ -3101,11 +3316,18 @@ function bindHeaderFilters(filterState, scope = headerFiltersEl) {
 }
 
 function renderFilterCombo(name, currentValue, options) {
+  const normalizeOption = (option) => (typeof option === 'object'
+    ? { value: option.value, label: option.label ?? option.value }
+    : { value: option, label: option });
+  const normalizedOptions = options.map(normalizeOption);
+  const optionLabelByValue = new Map(normalizedOptions.map((option) => [option.value, option.label]));
   const selectedValues = Array.isArray(currentValue) ? currentValue : (currentValue ? [currentValue] : []);
   const isMulti = Array.isArray(currentValue);
   const displayValue = !selectedValues.length
     ? '全部'
-    : (isMulti ? (selectedValues.length <= 2 ? selectedValues.join(', ') : `已选 ${selectedValues.length} 项`) : selectedValues[0]);
+    : (isMulti
+      ? (selectedValues.length <= 2 ? selectedValues.map((value) => optionLabelByValue.get(value) || value).join(', ') : `已选 ${selectedValues.length} 项`)
+      : (optionLabelByValue.get(selectedValues[0]) || selectedValues[0]));
   const optionButtons = isMulti
     ? [
       `
@@ -3115,20 +3337,20 @@ function renderFilterCombo(name, currentValue, options) {
           <span class="combo-check-label">全部</span>
         </label>
       `,
-      ...options.map((value) => (
+      ...normalizedOptions.map((option) => (
         `
-          <label class="combo-check-option" data-filter-combo-option="${sanitize(name)}" data-value="${sanitize(value)}">
-            <input type="checkbox" class="combo-check-input" ${selectedValues.includes(value) ? 'checked' : ''}>
+          <label class="combo-check-option" data-filter-combo-option="${sanitize(name)}" data-value="${sanitize(option.value)}">
+            <input type="checkbox" class="combo-check-input" ${selectedValues.includes(option.value) ? 'checked' : ''}>
             <span class="combo-check-box"></span>
-            <span class="combo-check-label">${sanitize(value)}</span>
+            <span class="combo-check-label">${sanitize(option.label)}</span>
           </label>
         `
       ))
     ].join('')
     : [
       `<button class="combo-box-option" type="button" data-filter-combo-option="${sanitize(name)}" data-value="">全部</button>`,
-      ...options.map((value) => (
-        `<button class="combo-box-option" type="button" data-filter-combo-option="${sanitize(name)}" data-value="${sanitize(value)}">${sanitize(value)}</button>`
+      ...normalizedOptions.map((option) => (
+        `<button class="combo-box-option" type="button" data-filter-combo-option="${sanitize(name)}" data-value="${sanitize(option.value)}" data-label="${sanitize(option.label)}">${sanitize(option.label)}</button>`
       ))
     ].join('');
 
@@ -3192,6 +3414,7 @@ function bindFilterCombos(scope, filterState) {
     const hiddenInput = combo.querySelector(`input[type="hidden"][data-filter="${field}"]`);
     const toggle = combo.querySelector('.combo-box-toggle');
     const options = combo.querySelectorAll('[data-filter-combo-option]');
+    const optionLabel = (value) => combo.querySelector(`[data-filter-combo-option][data-value="${CSS.escape(value)}"]`)?.dataset.label || value;
 
     const close = () => combo.classList.remove('open');
     const open = () => combo.classList.add('open');
@@ -3209,14 +3432,14 @@ function bindFilterCombos(scope, filterState) {
     const writeValues = (values) => {
       if (!isMulti) {
         hiddenInput.value = values || '';
-        displayInput.value = values || '全部';
+        displayInput.value = values ? optionLabel(values) : '全部';
         return;
       }
       const selectedValues = Array.isArray(values) ? values : [];
       hiddenInput.value = JSON.stringify(selectedValues);
       displayInput.value = !selectedValues.length
         ? '全部'
-        : (selectedValues.length <= 2 ? selectedValues.join(', ') : `已选 ${selectedValues.length} 项`);
+        : (selectedValues.length <= 2 ? selectedValues.map(optionLabel).join(', ') : `已选 ${selectedValues.length} 项`);
       options.forEach((option) => {
         const optionValue = option.dataset.value || '';
         const checked = optionValue ? selectedValues.includes(optionValue) : !selectedValues.length;
@@ -3673,7 +3896,6 @@ function renderDashboard() {
 
   contentEl.innerHTML = `
     <div class="analytics-container dashboard-stack">
-      <h1 class="analytics-title">Hi, Welcome back</h1>
       <div class="analytics-grid-row-2">
         ${renderDashboardLineChart('资金趋势', '近 7 日回款与支出波动', financeTrend.labels, [
           { label: '回款', values: financeTrend.income, tone: 'tone-blue' },
@@ -3851,7 +4073,7 @@ function renderSuppliers(query) {
     makeForm(fields, initial, { title: '', resetLabel: '取消', cardClass: 'modal-form' })
   );
 
-  contentEl.innerHTML = `${filterCard('筛选条件', filterRow)}${table}${modal}${deleteConfirmShell()}`;
+  contentEl.innerHTML = `${filterCard('筛选条件', filterRow, '')}${table}${modal}${deleteConfirmShell()}`;
   wireRowActions('suppliers', 'supplierNo');
   bindPagination('suppliers');
   bindHeaderFilters(supplierFilters, contentEl);
@@ -4133,16 +4355,7 @@ function renderSales(query) {
     headerFiltersEl.innerHTML = '';
   }
 
-  const filterPanel = `
-    <div class="card sales-filter-card">
-      <div class="card-title toolbar-title">筛选条件</div>
-      <div class="toolbar-embedded-filters">
-        <div class="filter-panel">
-          ${filterRow}
-        </div>
-      </div>
-    </div>
-  `;
+  const filterPanel = filterCard('筛选条件', filterRow);
 
   const table = tableWrapper(
     ['销售订单', '采购单号', '客户编号', '操作'],
@@ -4302,6 +4515,11 @@ function renderPurchase(query) {
     '',
     `<div class="modal-form purchase-order-dialog">
       <form id="module-form" class="purchase-order-editor">
+        ${(() => {
+          const purchaseItems = purchaseOrderItemsFromOrder(initial);
+          const purchaseTotalQty = purchaseItems.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+          const purchaseTotalAmount = purchaseItems.reduce((sum, item) => sum + Number(item.totalAmount || computePurchaseOrderItemAmount(item) || 0), 0);
+          return `
         <div class="purchase-contract">
           <div class="purchase-contract-info-grid">
             <section class="purchase-contract-panel">
@@ -4316,22 +4534,16 @@ function renderPurchase(query) {
             <table class="purchase-contract-table">
               ${renderPurchaseContractTableColgroup()}
               ${renderPurchaseContractTableHead()}
+              <tbody data-purchase-items-body>
+                ${renderPurchaseOrderEditorRows(purchaseItems)}
+              </tbody>
               <tbody>
-                <tr>
-                  ${renderPurchaseContractTableRow(initial, (column, record) => {
-                    const value = getPurchaseFieldValue(record, column, column.field === 'itemNo' ? 1 : (column.type === 'number' ? 0 : ''));
-                    if (column.type === 'textarea') {
-                      return `<td><textarea class="purchase-editor-table-input purchase-editor-table-textarea" name="${column.field}" rows="${column.rows || 2}">${sanitize(value)}</textarea></td>`;
-                    }
-                    return `<td><input class="purchase-editor-table-input" name="${column.field}" type="${column.type || 'text'}" value="${sanitize(value)}"></td>`;
-                  })}
-                </tr>
                 <tr class="purchase-contract-total-row">
                   <td colspan="5">总计</td>
-                  <td>${displayText(formatNumberText(initial.qty ?? initial.purchaseQty ?? 0))}</td>
+                  <td data-purchase-items-total-qty>${displayText(formatNumberText(purchaseTotalQty || 0))}</td>
                   <td></td>
-                  <td>${displayText(formatCurrencyText(initial.totalAmount ?? ''))}</td>
-                  <td colspan="2"></td>
+                  <td data-purchase-items-total-amount>${displayText(formatCurrencyText(purchaseTotalAmount || 0))}</td>
+                  <td colspan="3"></td>
                 </tr>
               </tbody>
             </table>
@@ -4361,6 +4573,8 @@ function renderPurchase(query) {
             <button class="btn-secondary" type="button" id="form-reset">取消</button>
           </div>
         </div>
+          `;
+        })()}
       </form>
     </div>`
   );
@@ -4504,7 +4718,7 @@ function renderFinance(query) {
   });
   const initial = store.financeEntries.find((x) => x.id === editingId) || {
     id: `F${String(Date.now()).slice(-4)}`,
-    type: '货款',
+    type: 'income',
     linkedSalesNo: '',
     linkedPurchaseNo: '',
     amount: 0,
@@ -4525,7 +4739,10 @@ function renderFinance(query) {
     <div class="purchase-filter-row finance-filter-row">
       <div class="purchase-filter-item">
         <label>类型</label>
-        ${renderFilterCombo('type', financeFilters.type, ['货款', '物流费', '手续费', '货代费用', '买单费', '包材费'])}
+        ${renderFilterCombo('type', financeFilters.type, [
+          { value: 'income', label: '货款' },
+          { value: 'expense', label: '物流费' }
+        ])}
       </div>
       <div class="purchase-filter-item">
         <label>方式</label>
@@ -4544,12 +4761,15 @@ function renderFinance(query) {
       const orderNo = x.orderNo || (isIncomeType(x.type)
         ? (x.linkedSalesNo || '-')
         : (isExpenseType(x.type) ? (x.linkedPurchaseNo || '-') : (x.linkedSalesNo || x.linkedPurchaseNo || '-')));
-      return `<tr><td>${x.id}</td><td>${x.type}</td><td>${orderNo}</td><td>${x.amount}</td><td>${x.currency || '-'}</td><td>${x.exchangeRate || '-'}</td><td>${x.date}</td><td>${x.method}</td><td>${x.notes || '-'}</td><td>${renderRowActionButtonsHtml(x.id, '流水')}</td></tr>`;
+      return `<tr><td>${x.id}</td><td>${displayText(displayFinanceType(x.type))}</td><td>${orderNo}</td><td>${x.amount}</td><td>${x.currency || '-'}</td><td>${x.exchangeRate || '-'}</td><td>${x.date}</td><td>${x.method}</td><td>${x.notes || '-'}</td><td>${renderRowActionButtonsHtml(x.id, '流水')}</td></tr>`;
     }),
     '暂无财务记录',
     moduleToolbar('财务流水列表', `
       <button class="btn-primary" type="button" data-page-create="financeEntries">
         <i class="ph ph-plus"></i>新建流水
+      </button>
+      <button class="select-btn" type="button" data-page-export="financeEntries">
+        <i class="ph ph-download-simple"></i>导出
       </button>
     `),
     { tableClass: 'finance-table' }
@@ -4561,7 +4781,10 @@ function renderFinance(query) {
     '',
     makeForm([
       { name: 'id', label: '流水ID', required: true },
-      { name: 'type', label: '类型', type: 'select-custom', options: ['货款', '物流费', '手续费', '货代费用', '买单费', '包材费'], customPlaceholder: '请输入自定义类型' },
+      { name: 'type', label: '类型', type: 'select', options: [
+        { value: 'income', label: '货款' },
+        { value: 'expense', label: '物流费' }
+      ] },
       { name: 'orderNo', label: '单号' },
       { name: 'amount', label: '金额', type: 'number' },
       { name: 'currency', label: '币种', type: 'select', options: ['RMB', 'USD'] },
@@ -4576,6 +4799,7 @@ function renderFinance(query) {
   wireRowActions('financeEntries', 'id');
   bindHeaderFilters(financeFilters, contentEl);
   contentEl.querySelector('[data-page-create="financeEntries"]')?.addEventListener('click', () => openCreateModal('financeEntries'));
+  contentEl.querySelector('[data-page-export="financeEntries"]')?.addEventListener('click', exportCurrent);
   bindModalDismiss();
   bindDeleteConfirm();
   bindForm('financeEntries', 'id', ['amount', 'exchangeRate']);

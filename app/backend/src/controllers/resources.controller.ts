@@ -11,8 +11,8 @@ export class ResourcesController {
   }
 
   @Get(':resource/export')
-  async exportResource(@Param('resource') resource: string, @Query('format') format: string, @Res() res: any) {
-    const output = await this.resourcesService.export(resource, format || 'csv');
+  async exportResource(@Param('resource') resource: string, @Query() query: Record<string, string>, @Res() res: any) {
+    const output = await this.resourcesService.export(resource, query.format || 'csv', query);
     res.setHeader('Content-Type', output.contentType);
     res.setHeader('Content-Disposition', `attachment; filename="${output.filename}"`);
     return res.send(output.buffer);

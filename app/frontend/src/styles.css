@@ -2257,12 +2257,21 @@ textarea.detail-input {
 .purchase-order-modal-card {
   width: min(1500px, calc(100vw - 12px));
   max-height: calc(100vh - 96px);
-  padding: 8px 0 0;
-  background: transparent;
-  box-shadow: none;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
   border-radius: 0;
   box-sizing: border-box;
   overflow-y: auto;
+}
+
+.purchase-order-modal-card .modal-header {
+  padding: 16px 8px 18px !important;
+  margin: 0 !important;
+  border-bottom: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 .sales-order-dialog {
@@ -2319,7 +2328,10 @@ textarea.detail-input {
 }
 
 .sales-order-editor .detail-buyer-seller-item input {
-  margin-top: 8px;
+  margin-top: 0;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
 }
 
 .sales-order-paper {
@@ -2342,11 +2354,6 @@ textarea.detail-input {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-}
-
-.purchase-order-modal-card .modal-header {
-  margin-bottom: 8px;
-  padding: 10px 10px 12px;
 }
 
 .sales-order-top,
@@ -2548,8 +2555,8 @@ textarea.detail-input {
 
 .sales-sheet-panel-title {
   padding: 10px 14px;
-  background: #6b7280;
-  color: #ffffff;
+  background: var(--minimal-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -2607,6 +2614,8 @@ textarea.detail-input {
 }
 
 .sales-sheet-table {
+  --sales-item-action-width: 70px;
+  --sales-item-action-padding-x: 6px;
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
@@ -2628,8 +2637,8 @@ textarea.detail-input {
 }
 
 .sales-sheet-table thead th {
-  background: #6b7280;
-  color: #ffffff;
+  background: var(--minimal-muted);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -2637,10 +2646,27 @@ textarea.detail-input {
 }
 
 .sales-item-row-actions {
-  width: 108px;
-  min-width: 108px;
+  width: var(--sales-item-action-width);
+  min-width: var(--sales-item-action-width);
+  padding-left: var(--sales-item-action-padding-x) !important;
+  padding-right: var(--sales-item-action-padding-x) !important;
   text-align: center;
   white-space: nowrap;
+}
+
+.sales-sheet-table th:last-child,
+.sales-sheet-table td:last-child {
+  width: var(--sales-item-action-width, 70px);
+  min-width: var(--sales-item-action-width, 70px);
+  padding-left: var(--sales-item-action-padding-x, 6px) !important;
+  padding-right: var(--sales-item-action-padding-x, 6px) !important;
+}
+
+.sales-item-row-actions .row-action-btn {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border-radius: 8px;
 }
 
 .sales-item-product-trigger {
@@ -2708,7 +2734,7 @@ textarea.detail-input {
 }
 
 .sales-item-row-actions .row-action-btn + .row-action-btn {
-  margin-left: 8px;
+  margin-left: 4px;
 }
 
 .sales-sheet-total-row td {
@@ -2740,6 +2766,7 @@ textarea.detail-input {
 
 .sales-product-picker-card {
   width: min(1440px, calc(100vw - 48px));
+  height: calc(100vh - 96px);
   max-height: calc(100vh - 96px);
   overflow: hidden;
   display: flex;
@@ -2777,7 +2804,7 @@ textarea.detail-input {
   border: 1px solid #dbe3ef;
   border-radius: 16px;
   overflow: hidden;
-  min-height: 320px;
+  min-height: 560px;
   display: flex;
   flex-direction: column;
 }
@@ -2802,6 +2829,7 @@ textarea.detail-input {
 .sales-product-picker-list {
   overflow-y: auto;
   flex: 1;
+  min-height: 500px;
 }
 
 .sales-product-picker-row {
@@ -3182,24 +3210,38 @@ textarea.detail-input {
 }
 
 .detail-buyer-seller {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  margin-top: 16px;
+  margin: 16px 0 24px;
   color: var(--text-primary);
+  align-items: center;
 }
 
 .detail-buyer-seller-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  min-width: 0;
   align-items: center;
-  gap: 10px;
-  flex: 1;
-  font-weight: 600;
 }
 
-.detail-buyer-seller-item .detail-input {
-  width: 100%;
-  max-width: 240px;
+.detail-buyer-seller-label,
+.detail-buyer-seller-value {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+}
+
+.detail-buyer-seller-label {
+  border-right: 1px solid #d1d5db;
+  font-size: 14px;
+  font-weight: 600;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.detail-buyer-seller-value {
+  min-width: 0;
 }
 
 .detail-actions {
@@ -3288,6 +3330,9 @@ textarea.detail-input {
 }
 
 .purchase-order-editor .purchase-contract-table {
+  --purchase-item-action-width: 54px;
+  --purchase-item-action-min-width: 48px;
+  --purchase-item-action-padding-x: 3px;
   table-layout: fixed;
 }
 
@@ -3315,6 +3360,37 @@ textarea.detail-input {
 .purchase-order-editor .purchase-editor-table-textarea {
   min-height: 52px;
   resize: none;
+}
+
+.purchase-item-actions-cell {
+  width: var(--purchase-item-action-width) !important;
+  min-width: var(--purchase-item-action-width) !important;
+  padding: 4px var(--purchase-item-action-padding-x) !important;
+  text-align: center;
+}
+
+.purchase-item-row-actions {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  width: 47px;
+  white-space: nowrap;
+}
+
+.purchase-item-row-actions .row-action-btn {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  border-radius: 7px;
+}
+
+.purchase-contract-table th:last-child,
+.purchase-contract-table td:last-child {
+  width: 4% !important;
+  min-width: var(--purchase-item-action-min-width, 48px) !important;
+  padding-left: var(--purchase-item-action-padding-x, 3px) !important;
+  padding-right: var(--purchase-item-action-padding-x, 3px) !important;
 }
 
 .purchase-order-editor .purchase-contract-mark-body {
