@@ -1,0 +1,380 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CustomerFollowStatus {
+  newCustomer
+  sampleSending
+  negotiating
+  wonCustomer
+  repeatCustomer
+  lostCustomer
+}
+
+enum ProductStatus {
+  active
+  discontinued
+}
+
+enum SalesOrderStatus {
+  draft
+  confirmed
+  shipping
+  completed
+}
+
+enum PurchaseOrderState {
+  draft
+  final
+}
+
+enum FinanceEntryType {
+  income
+  expense
+}
+
+model Customer {
+  id                   String       @id
+  customerName         String?
+  phone                String?
+  fax                  String?
+  mobile               String?
+  address              String?
+  postalCode           String?
+  contactPerson        String?
+  title                String?
+  communicationMethod  String?
+  followStatus         CustomerFollowStatus @default(newCustomer)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  deletedAt            DateTime?
+  salesOrders          SalesOrder[]
+
+  @@index([contactPerson])
+  @@index([customerName])
+  @@index([phone])
+  @@index([followStatus])
+  @@map("dim_crm_customer")
+}
+
+model Supplier {
+  supplierNo     String   @id
+  supplierName   String
+  contactPerson  String?
+  title          String?
+  mobile         String?
+  phone          String?
+  fax            String?
+  address        String?
+  website        String?
+  email          String?
+  qq             String?
+  wechat         String?
+  remarks        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+
+  @@index([supplierName])
+  @@index([contactPerson])
+  @@index([phone])
+  @@map("dim_crm_supplier")
+}
+
+model Product {
+  id              String        @id @default(dbgenerated("md5((random())::text || (clock_timestamp())::text)"))
+  companyNo       String
+  oemNo           String
+  vehicleModel    String?
+  productName     String
+  productImage    String?
+  supplier        String?
+  supplierNo      String?
+  supplierPrice   Float?
+  salesPrice      Float?
+  productSpec     String?
+  productCategory String?
+  productClassification String?
+  remarks         String?
+  grossWeight     Float?
+  netWeight       Float?
+  boxSpec         String?
+  stockQty        Float         @default(0)
+  stockThreshold  Float         @default(0)
+  status          ProductStatus @default(active)
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  @@index([companyNo])
+  @@index([oemNo])
+  @@index([supplier])
+  @@index([supplierNo])
+  @@index([status])
+  @@unique([companyNo, oemNo])
+  @@map("dim_crm_product")
+}
+
+model SalesOrder {
+  orderNo            String             @id
+  customerId         String
+  customer           Customer           @relation(fields: [customerId], references: [id])
+  purchaseNo         String?
+  oemNo              String?
+  salesQty           Float?
+  deliveryDate       DateTime?
+  amountRmb          Float?             @default(0)
+  paymentTerm        String?
+  status             SalesOrderStatus   @default(draft)
+  remarks            String?
+  shipToCompany      String?
+  shipToContact      String?
+  shipToAddress      String?
+  shipToCityZip      String?
+  shipToCountry      String?
+  shipToTelephone    String?
+  shipToEmail        String?
+  issuedByCompany    String?
+  issuedByContact    String?
+  issuedByAddress    String?
+  issuedByCityZip    String?
+  issuedByCountry    String?
+  issuedByTelephone  String?
+  issuedByEmail      String?
+  bankBeneficiary    String?
+  bankName           String?
+  bankAccount        String?
+  bankLinkedPo       String?
+  bankCustomerId     String?
+  itemNo             Int?
+  facNo              String?
+  itemName           String?
+  itemPic            String?
+  oeNo               String?
+  itemQty            Float?
+  exFactoryPrice     Float?
+  totalAmountRmb     Float?
+  priceTerm          String?
+  bankCharge         String?
+  leadTime           String?
+  shipVia            String?
+  destination        String?
+  buyer              String?
+  seller             String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  deletedAt          DateTime?
+  items              SalesOrderItem[]
+  purchaseOrders     PurchaseOrder[]
+  shipments          Shipment[]
+  financeEntries     FinanceEntry[]
+
+  @@index([customerId])
+  @@index([purchaseNo])
+  @@index([oemNo])
+  @@index([deliveryDate])
+  @@index([status])
+  @@map("fact_crm_sales_order")
+}
+
+model SalesOrderItem {
+  id             String     @id @default(cuid())
+  salesOrderNo   String
+  salesOrder     SalesOrder @relation(fields: [salesOrderNo], references: [orderNo], onDelete: Cascade)
+  productNo      String?
+  itemNo         Int?
+  facNo          String?
+  itemName       String?
+  itemPic        String?
+  oeNo           String?
+  qty            Float?
+  currency       String?
+  exchangeRate   Float?
+  exFactoryPrice Float?
+  totalAmountRmb Float?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([salesOrderNo])
+  @@index([productNo])
+  @@map("fact_crm_sales_order_detail")
+}
+
+model PurchaseOrder {
+  poNo              String             @id
+  linkedSalesNo     String?
+  salesOrder        SalesOrder?        @relation(fields: [linkedSalesNo], references: [orderNo], onDelete: SetNull)
+  oemNo             String?
+  supplier          String?
+  deliveryDate      DateTime?
+  qty               Float?
+  purchaseQty       Float?
+  unitPrice         Float?
+  totalAmount       Float?
+  freight           Float?
+  packaging         String?
+  shippingMark      String?
+  remarks           String?
+  state             PurchaseOrderState @default(draft)
+  contractNo        String?
+  contractDate      DateTime?
+  buyerName         String?
+  customerNo        String?
+  productName       String?
+  productPic        String?
+  oeNo              String?
+  partyBuyerCompany String?
+  partySellerCompany String?
+  partyBuyerAddress String?
+  partySellerAddress String?
+  partyBuyerPhone   String?
+  partySellerPhone  String?
+  partyBuyerAgent   String?
+  partySellerAgent  String?
+  partyBuyerStamp   String?
+  partySellerStamp  String?
+  markOemNo         String?
+  markQty           String?
+  markNetWeight     String?
+  markGrossWeight   String?
+  markMeas          String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  deletedAt         DateTime?
+  items             PurchaseOrderItem[]
+  shipments         Shipment[]
+  financeEntries    FinanceEntry[]
+
+  @@index([linkedSalesNo])
+  @@index([oemNo])
+  @@index([supplier])
+  @@index([deliveryDate])
+  @@index([state])
+  @@map("fact_crm_purchase_order")
+}
+
+model PurchaseOrderItem {
+  id              String         @id @default(cuid())
+  purchaseOrderNo String
+  purchaseOrder   PurchaseOrder  @relation(fields: [purchaseOrderNo], references: [poNo], onDelete: Cascade)
+  productNo       String?
+  itemNo          Int?
+  customerNo      String?
+  productName     String?
+  productPic      String?
+  oeNo            String?
+  qty             Float?
+  unitPrice       Float?
+  totalAmount     Float?
+  packaging       String?
+  remarks         String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([purchaseOrderNo])
+  @@index([productNo])
+  @@map("fact_crm_purchase_order_detail")
+}
+
+model Shipment {
+  shipmentNo      String     @id
+  salesNo         String?
+  salesOrder      SalesOrder? @relation(fields: [salesNo], references: [orderNo], onDelete: SetNull)
+  purchaseNo      String?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseNo], references: [poNo], onDelete: SetNull)
+  shipmentDate    DateTime?
+  deliveryDate    DateTime?
+  logisticsCompany String?
+  trackingNo      String?
+  qty             Float?
+  ctns            Float?
+  gwTotal         Float?
+  cbm             Float?
+  remarks         String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  deletedAt       DateTime?
+  items           ShipmentItem[]
+
+  @@index([salesNo])
+  @@index([purchaseNo])
+  @@index([deliveryDate])
+  @@map("fact_crm_shipment")
+}
+
+model ShipmentItem {
+  id           String   @id @default(cuid())
+  shipmentNo   String
+  shipment     Shipment @relation(fields: [shipmentNo], references: [shipmentNo], onDelete: Cascade)
+  productNo    String?
+  itemNo       Int?
+  oem          String?
+  des          String?
+  qty          Float?
+  pcsPerCtn    Float?
+  ctns         Float?
+  length       Float?
+  width        Float?
+  height       Float?
+  nwPerCtn     Float?
+  gwPerCtn     Float?
+  nwTotal      Float?
+  gwTotal      Float?
+  cbm          Float?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([shipmentNo])
+  @@index([productNo])
+  @@map("fact_crm_shipment_detail")
+}
+
+model FinanceEntry {
+  id              String          @id
+  type            FinanceEntryType
+  category        String?
+  linkedSalesNo   String?
+  linkedPurchaseNo String?
+  salesOrder      SalesOrder?     @relation(fields: [linkedSalesNo], references: [orderNo], onDelete: SetNull)
+  purchaseOrder   PurchaseOrder?  @relation(fields: [linkedPurchaseNo], references: [poNo], onDelete: SetNull)
+  amount          Float?
+  currency        String?
+  exchangeRate    Float?
+  collectionFee   Float?
+  netAmount       Float?
+  date            DateTime?
+  method          String?
+  counterparty    String?
+  notes           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deletedAt       DateTime?
+
+  @@index([type])
+  @@index([linkedSalesNo])
+  @@index([linkedPurchaseNo])
+  @@index([date])
+  @@map("fact_crm_finance_entry")
+}
+
+model Attachment {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  kind        String
+  fileName    String
+  mimeType    String
+  storageKey  String
+  url         String?
+  size        Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([entityType, entityId])
+  @@map("sys_crm_attachment")
+}

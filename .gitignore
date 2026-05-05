@@ -1,0 +1,41 @@
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+app/.env.production
+app/backend/.env
+app/deploy.exp
+
+# Dependencies and build outputs
+node_modules/
+dist/
+build/
+.next/
+coverage/
+app/docker/runtime-rootfs/
+
+# Runtime data, user uploads, and database dumps
+app/data/
+_upload/
+*.dump
+*.sql
+!app/backend/prisma/migrations/**/*.sql
+*.tar
+*.tar.gz
+*.zip
+
+# Local tooling output
+.codex
+.playwright-cli/
+.superpowers/
+output/
+*.log
+__pycache__/
+*.py[cod]
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

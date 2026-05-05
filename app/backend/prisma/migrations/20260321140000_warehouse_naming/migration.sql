@@ -1,0 +1,10 @@
+ALTER TABLE "Customer" RENAME TO dim_customer;
+ALTER TABLE "Product" RENAME TO dim_product;
+ALTER TABLE "SalesOrder" RENAME TO fact_sales_order;
+ALTER TABLE "SalesOrderItem" RENAME TO fact_sales_order_detail;
+ALTER TABLE "PurchaseOrder" RENAME TO fact_purchase_order;
+ALTER TABLE "PurchaseOrderItem" RENAME TO fact_purchase_order_detail;
+ALTER TABLE "Shipment" RENAME TO fact_shipment;
+ALTER TABLE "ShipmentItem" RENAME TO fact_shipment_detail;
+ALTER TABLE "FinanceEntry" RENAME TO fact_finance_entry;
+ALTER TABLE "Attachment" RENAME TO sys_attachment;

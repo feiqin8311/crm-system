@@ -1,0 +1,10 @@
+ALTER TABLE dim_customer RENAME TO dim_crm_customer;
+ALTER TABLE dim_product RENAME TO dim_crm_product;
+ALTER TABLE fact_sales_order RENAME TO fact_crm_sales_order;
+ALTER TABLE fact_sales_order_detail RENAME TO fact_crm_sales_order_detail;
+ALTER TABLE fact_purchase_order RENAME TO fact_crm_purchase_order;
+ALTER TABLE fact_purchase_order_detail RENAME TO fact_crm_purchase_order_detail;
+ALTER TABLE fact_shipment RENAME TO fact_crm_shipment;
+ALTER TABLE fact_shipment_detail RENAME TO fact_crm_shipment_detail;
+ALTER TABLE fact_finance_entry RENAME TO fact_crm_finance_entry;
+ALTER TABLE sys_attachment RENAME TO sys_crm_attachment;
